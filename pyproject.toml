@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bmad-loop-adapter-kilo"
+version = "0.1.0"
+description = "Community bmad-loop coding-CLI adapter + profile for Kilo (kilocode, an OpenCode fork)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Halis Yilboga" }]
+keywords = ["bmad-loop", "kilo", "kilocode", "opencode", "coding-agent", "adapter"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development",
+]
+dependencies = [
+    "bmad-loop>=0.11",
+]
+
+[project.optional-dependencies]
+test = [
+    "httpx>=0.28",
+    "pytest>=8",
+]
+
+[project.urls]
+Homepage = "https://github.com/halisyilboga/bmad-loop-adapter-kilo"
+Repository = "https://github.com/halisyilboga/bmad-loop-adapter-kilo"
+Issues = "https://github.com/halisyilboga/bmad-loop-adapter-kilo/issues"
+
+[project.entry-points."bmad_loop.adapters"]
+kilo-http = "bmad_loop_adapter_kilo"
+
+[project.entry-points."bmad_loop.profiles"]
+kilo = "bmad_loop_adapter_kilo:provide_kilo_profiles"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bmad_loop_adapter_kilo"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# Dev-only resolution: bmad-loop ships from git, not PyPI. This pins the local
+# dev/test env to the verified tag; it is NOT baked into the built wheel, which
+# keeps the plain `bmad-loop>=0.11` requirement. End users install via
+# `uv tool install "bmad-loop[opencode]>=0.11" --with bmad-loop-adapter-kilo`.
+[tool.uv.sources]
+bmad-loop = { git = "https://github.com/bmad-code-org/bmad-loop.git", tag = "v0.11.1" }
