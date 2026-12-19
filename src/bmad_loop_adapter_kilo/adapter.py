@@ -1,65 +1,32 @@
-"""Kilo HTTP adapter — an out-of-tree subclass of bmad-loop's ``opencode-http``
-adapter that drives the Kilo CLI (``kilocode``, an OpenCode fork) over its
-local HTTP/SSE server instead of the ``opencode`` binary.
+"""Kilo HTTP adapter — subclass of bmad-loop's ``opencode-http`` adapter.
 
-Why a subclass and not just the stock ``opencode-http`` profile pointed at
-``binary = "kilo"``:
-
-* The Kilo fork reads ``KILO_*`` env vars, NOT the ``OPENCODE_*`` vars the
-  bundled adapter injects. With ``OPENCODE_SERVER_PASSWORD`` set, `kilo serve`
-  still warns "KILO_SERVER_PASSWORD is not set; server is unsecured" and starts
-  unauthenticated; ``OPENCODE_CONFIG_CONTENT`` is likewise ignored. So the
-  bundled adapter's auth + config + hermetic-skills injection would silently
-  no-op against a kilo server.
-* Kilo's server basic-auth username is ``kilo``, not ``opencode`` (verified:
-  ``-u kilo:<pw>`` authenticates, ``-u opencode:<pw>`` 401s).
-
-Everything else — the HTTP/SSE API surface (``GET /global/health``,
-``POST /session``, ``POST /session/:id/prompt_async``, ``GET /event``,
-``GET /session/status``, ``POST /session/:id/abort``), the SSE event frame
-shapes, and the message/usage schemas — matches OpenCode, because Kilo is a
-rename of the same codebase. Verified live against kilo 7.5.x: health returns
-``{"healthy": true, ...}`` and ``POST /session`` returns the same
-``{id, slug, ...}`` shape the base adapter consumes.
-
-This module extends ``OpencodeHttpAdapter`` and overrides only the two facts
-the rename changed: the env-var prefix and the auth username.
+Kilo (``kilocode``, an OpenCode fork) reads ``KILO_*`` env vars instead of
+``OPENCODE_*`` and uses the basic-auth username ``kilo`` instead of ``opencode``;
+everything else (HTTP/SSE API, event frames, message/usage schemas) matches
+OpenCode (verified live against kilo 7.5.x).
 """
 
 from __future__ import annotations
 
 import os
-from typing import Any
 
-from bmad_loop.adapters.base import SessionHandle, SessionSpec
-from bmad_loop.adapters.generic import _DevSynthesisMixin
+from bmad_loop.adapters.base import SessionSpec
 from bmad_loop.adapters.opencode_http import (
+    OpencodeDevAdapter,
     OpencodeHttpAdapter,
     OpencodeServerError,
-    _parse_sse_lines,
     _ServerSession,
+    _parse_sse_lines,
 )
-from bmad_loop.bmadconfig import ProjectPaths
 
-# Kilo's basic-auth username (the group's module-level AUTH_USER is "opencode";
-# kilo rejects that and accepts the bare "kilo" username with the shared password).
 KILO_AUTH_USER = "kilo"
-
-# Env-var names kilo reads, mirroring opencode's OPENCODE_* contract.
 KILO_DISABLE_EXTERNAL_SKILLS = "KILO_DISABLE_EXTERNAL_SKILLS"
 KILO_SERVER_PASSWORD = "KILO_SERVER_PASSWORD"
 KILO_CONFIG_CONTENT = "KILO_CONFIG_CONTENT"
 
 
 class KiloHttpAdapter(OpencodeHttpAdapter):
-    """opencode-http adapter tuned for the Kilo CLI.
-
-    The stock OpencodeHttpAdapter injects OPENCODE_* env vars and authenticates
-    with the literal ``AUTH_USER`` ("opencode"); both are wrong for kilo. We
-    override _session_env (KILO_* names) and the two places the base builds an
-    authenticated httpx client (the module AUTH_USER is not a class attribute,
-    so we thread our own username through _make_client and _sse_loop).
-    """
+    """opencode-http adapter tuned for the Kilo CLI."""
 
     def _session_env(self, spec: SessionSpec, password: str) -> dict[str, str]:
         env = {
@@ -106,27 +73,5 @@ class KiloHttpAdapter(OpencodeHttpAdapter):
             sess.sse_stop.wait(self.reconnect_sleep_s)
 
 
-class KiloDevAdapter(_DevSynthesisMixin, KiloHttpAdapter):
-    """Dev/review adapter mirroring OpencodeDevAdapter but driving kilo.
-
-    The dev primitive writes no ``result.json``; the mixin synthesizes it from
-    the spec on disk. Composes :class:`KiloHttpAdapter` so the kilo env/auth
-    deltas carry through.
-    """
-
-    def __init__(self, *args, paths: ProjectPaths, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.paths = paths
-        self._configure_dev_knobs()
-        self._server_procs: dict[str, Any] = {}
-
-    def start_session(self, spec: SessionSpec) -> SessionHandle:
-        handle = super().start_session(spec)
-        self._server_procs[spec.task_id] = self._sessions[spec.task_id].process
-        return handle
-
-    def _probe_alive(self, handle: SessionHandle) -> bool | None:
-        proc = self._server_procs.get(handle.task_id)
-        if proc is None:
-            return False
-        return proc.poll() is None
+class KiloDevAdapter(KiloHttpAdapter, OpencodeDevAdapter):
+    """Dev/review adapter for kilo; reuses OpencodeDevAdapter's dev lifecycle."""

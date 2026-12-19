@@ -69,6 +69,13 @@ def test_adapter_kind_registered_on_import():
     assert builder.dev is KiloDevAdapter
 
 
+def test_dev_adapter_reuses_opencode_dev_lifecycle():
+    from bmad_loop.adapters.opencode_http import OpencodeDevAdapter
+
+    assert issubclass(KiloDevAdapter, KiloHttpAdapter)
+    assert issubclass(KiloDevAdapter, OpencodeDevAdapter)
+
+
 def test_session_env_uses_kilo_prefix(tmp_path):
     adapter = _adapter(tmp_path)
     spec = SessionSpec(
