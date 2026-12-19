@@ -62,10 +62,13 @@ class KiloHttpAdapter(OpencodeHttpAdapter):
     """
 
     def _session_env(self, spec: SessionSpec, password: str) -> dict[str, str]:
+        env = {
+            key: value
+            for key, value in {**os.environ, **self.profile.env, **spec.env}.items()
+            if not key.startswith("OPENCODE_")
+        }
         return {
-            **os.environ,
-            **self.profile.env,
-            **spec.env,
+            **env,
             KILO_DISABLE_EXTERNAL_SKILLS: "1",
             KILO_SERVER_PASSWORD: password,
             KILO_CONFIG_CONTENT: self._config_content(spec),

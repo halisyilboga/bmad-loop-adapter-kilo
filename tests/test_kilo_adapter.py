@@ -84,6 +84,16 @@ def test_session_env_uses_kilo_prefix(tmp_path):
     assert "OPENCODE_CONFIG_CONTENT" not in env
 
 
+def test_session_env_scrubs_inherited_opencode_vars(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENCODE_SERVER_PASSWORD", "stale")
+    monkeypatch.setenv("OPENCODE_CONFIG_CONTENT", "{}")
+    adapter = _adapter(tmp_path)
+    spec = SessionSpec(task_id="t", role="triage", prompt="p", cwd=tmp_path)
+    env = adapter._session_env(spec, "sekrit")
+    assert not any(key.startswith("OPENCODE_") for key in env)
+    assert env[KILO_SERVER_PASSWORD] == "sekrit"
+
+
 def test_config_content_hermetic_skills(tmp_path):
     adapter = _adapter(tmp_path)
     spec = SessionSpec(task_id="t", role="triage", prompt="p", cwd=tmp_path)
