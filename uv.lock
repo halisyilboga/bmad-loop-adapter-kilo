@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 
 [[package]]
@@ -25,12 +25,17 @@ dependencies = [
     { name = "regex" },
 ]
 
+[package.optional-dependencies]
+opencode = [
+    { name = "httpx" },
+]
+
 [[package]]
 name = "bmad-loop-adapter-kilo"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "bmad-loop" },
+    { name = "bmad-loop", extra = ["opencode"] },
 ]
 
 [package.optional-dependencies]
@@ -41,7 +46,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "bmad-loop", git = "https://github.com/bmad-code-org/bmad-loop.git?tag=v0.11.1" },
+    { name = "bmad-loop", extras = ["opencode"], git = "https://github.com/bmad-code-org/bmad-loop.git?tag=v0.11.1" },
     { name = "httpx", marker = "extra == 'test'", specifier = ">=0.28" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=8" },
 ]
