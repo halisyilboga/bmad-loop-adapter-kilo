@@ -23,7 +23,7 @@ classifiers = [
     "Topic :: Software Development",
 ]
 dependencies = [
-    "bmad-loop>=0.11",
+    "bmad-loop[opencode]>=0.11",
 ]
 
 [project.optional-dependencies]
@@ -51,7 +51,7 @@ testpaths = ["tests"]
 
 # Dev-only resolution: bmad-loop ships from git, not PyPI. This pins the local
 # dev/test env to the verified tag; it is NOT baked into the built wheel, which
-# keeps the plain `bmad-loop>=0.11` requirement. End users install via
+# keeps the `bmad-loop[opencode]>=0.11` requirement. End users install via
 # `uv tool install "bmad-loop[opencode]>=0.11" --with bmad-loop-adapter-kilo`.
 [tool.uv.sources]
 bmad-loop = { git = "https://github.com/bmad-code-org/bmad-loop.git", tag = "v0.11.1" }

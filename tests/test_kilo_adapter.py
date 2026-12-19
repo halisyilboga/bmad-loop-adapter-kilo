@@ -69,6 +69,13 @@ def test_adapter_kind_registered_on_import():
     assert builder.dev is KiloDevAdapter
 
 
+def test_dev_adapter_reuses_opencode_dev_lifecycle():
+    from bmad_loop.adapters.opencode_http import OpencodeDevAdapter
+
+    assert issubclass(KiloDevAdapter, KiloHttpAdapter)
+    assert issubclass(KiloDevAdapter, OpencodeDevAdapter)
+
+
 def test_session_env_uses_kilo_prefix(tmp_path):
     adapter = _adapter(tmp_path)
     spec = SessionSpec(
@@ -82,6 +89,16 @@ def test_session_env_uses_kilo_prefix(tmp_path):
     json.loads(env[KILO_CONFIG_CONTENT])
     assert "OPENCODE_SERVER_PASSWORD" not in env
     assert "OPENCODE_CONFIG_CONTENT" not in env
+
+
+def test_session_env_scrubs_inherited_opencode_vars(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENCODE_SERVER_PASSWORD", "stale")
+    monkeypatch.setenv("OPENCODE_CONFIG_CONTENT", "{}")
+    adapter = _adapter(tmp_path)
+    spec = SessionSpec(task_id="t", role="triage", prompt="p", cwd=tmp_path)
+    env = adapter._session_env(spec, "sekrit")
+    assert not any(key.startswith("OPENCODE_") for key in env)
+    assert env[KILO_SERVER_PASSWORD] == "sekrit"
 
 
 def test_config_content_hermetic_skills(tmp_path):
